@@ -1,0 +1,25 @@
+# Replace YOUR_USER and /opt/inferry, then copy to /etc/systemd/system/.
+[Unit]
+Description=Inferry: router and GPU scheduler for local models
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=YOUR_USER
+WorkingDirectory=/opt/inferry
+ExecStart=/opt/inferry/.venv/bin/inferry --config /opt/inferry/config.yaml
+# A changed config.yaml: systemctl reload inferry. Nothing is cut off.
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+# On a stop the running requests finish first: longer than drain_timeout_s, and the engines Inferry started
+# must not get the signal before Inferry is done.
+TimeoutStopSec=330
+KillMode=mixed
+
+# Who may connect, if the server listens on more than localhost:
+# IPAddressDeny=any
+# IPAddressAllow=localhost 192.168.0.0/24
+
+[Install]
+WantedBy=multi-user.target

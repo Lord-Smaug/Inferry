@@ -1,0 +1,117 @@
+# Every option with its default value or an example. An unknown key is an error. Paths count from the folder of this file.
+
+server:
+  host: 127.0.0.1            # this machine only; 0.0.0.0 opens Inferry to the network: then set a key
+  port: 9000
+  # Keys are named here and written in keys.env. Without api_keys everybody who can connect may use everything.
+  # api_keys: {opencode: KEY_OPENCODE, webui: KEY_WEBUI}   # client's name in the statistics: the name of its key
+  # admin_key_env: INFERRY_ADMIN_KEY                # a separate key for the dashboard; without it a client key opens it
+  key_guard:                 # shuts out an address that tries out keys; takes effect only where a key is set
+    max_wrong_keys: 10       # so many wrong keys from one address...; null: no such protection
+    window_s: 600            # ...within this time...
+    block_s: 600             # ...and the address gets a 429 for this long
+    count_repeats: false     # true: the same wrong key counts every time, so an outdated client may shut out its address
+    keep_used_keys: true     # a key already used from that address goes on working; false: nobody there gets in
+  allowed_hosts: []          # domain names of this server, and sites whose pages may use it; only where no key is set
+  max_body_mib: 128
+  max_queue_depth: 500
+  queue_timeout_s: null      # null: a request waits as long as needed
+  stream_keepalive_s: 15     # SSE comments while a request waits, so that the client keeps the connection
+  json_keepalive: true       # the same for answers without a stream: blanks before the JSON (the status is then always 200)
+  drain_timeout_s: 300       # on a stop, how long running requests may take to finish
+  extra_paths: []            # other POST /v1/... paths that carry a model field
+  data_dir: var              # history of requests (numbers only), next to this file
+  history_days: 14
+
+# keys_file: keys.env        # the default: NAME=key lines, next to this file; the environment goes first.
+
+gpu_index: 0                 # the card to read; it is also the one your engines must use
+
+# Defaults for all models. A model can override any of them.
+scheduler:
+  priority: 50               # higher = more important
+  max_concurrent: 1          # simultaneous requests to a model
+  idle_unload_s: 600         # unload after 10 minutes without requests; null: never
+  min_residency_s: 60        # keep a model at least this long after loading
+  grace_s: 10                # how long it keeps taking its own requests once another model is wanted
+  linger_s: 10               # idle time after which it gives way to a waiting model earlier
+  max_queue_wait_s: 120      # after this wait a low priority no longer holds a request back
+  max_residency_s: null      # limit on holding the GPU while others wait
+
+default_model: gemma
+
+backends:
+  llamacpp:
+    type: llamacpp           # llama-server in router mode, holds many models
+    url: http://127.0.0.1:8090
+    # api_key_env: LLAMACPP_KEY                     # the name of the key Inferry sends to this engine
+    load_timeout_s: 900
+    unload_timeout_s: 120
+    stuck_timeout_s: 300     # an engine without a sign of life for this long counts as hung; null: never
+    stop_service_if_unload_fails: false             # may stop the process below when nothing else frees the GPU
+    service:
+      type: process          # Inferry starts and stops it. The other type is none: it runs on its own
+      command: [llama-server, --models-preset, llama-models.ini, --no-models-autoload,
+                --host, 127.0.0.1, --port, "8090"]
+      # cwd: /path           # the folder of this file if left out
+      # env: {CUDA_VISIBLE_DEVICES: "0"}
+      log: var/llama-server.log
+      stop_timeout_s: 30
+      # key_env: LLAMA_API_KEY                      # where a started process looks for its key; known for llamacpp
+                                                    # and strata, so needed only for others
+
+  strata:
+    type: strata             # one server holds one model: a second model needs a second server and backend
+    url: http://127.0.0.1:8081
+
+  # Speech recognition: /v1/audio/transcriptions and /v1/audio/translations.
+  faster-whisper:
+    type: faster-whisper     # a server around the library; what it must answer is in the README
+    url: http://127.0.0.1:8091
+
+  # whisper.cpp cannot unload a model, so its process is started and stopped instead.
+  # --convert (needs ffmpeg) lets it take webm, m4a and the like.
+  whispercpp:
+    type: whispercpp
+    url: http://127.0.0.1:8092
+    service:
+      type: process
+      command: [whisper-server, -m, /path/to/ggml-large-v3.bin, --host, 127.0.0.1, --port, "8092",
+                --inference-path, /v1/audio/transcriptions, --convert]
+
+  # Any other OpenAI-compatible server. It holds one model, so its process is started and stopped as well.
+  other:
+    type: openai
+    url: http://127.0.0.1:8100
+    health_path: /health     # answers below 400 once the model is ready
+    service: {type: process, command: [/path/to/server, --port, "8100"]}
+
+  ollama: {type: ollama, url: "http://127.0.0.1:11434"}
+
+models:
+  - id: gemma-4-12b          # the name clients use
+    name: Gemma 4 12B        # the name on the dashboard
+    backend: llamacpp
+    upstream: gemma-4-12b    # the engine's own name for it; the same as id if left out
+    aliases: [gemma]         # other names clients may use
+    context: 131072          # told to clients in /v1/models
+    max_output: 32000        # answer limit in the settings exported for coding tools
+    modalities: [text, image, audio]                # with "audio" it also takes /v1/audio/... requests
+    min_free_vram_mib: 0     # wait until other programs leave this much VRAM
+
+  - id: big-model
+    backend: strata
+    min_residency_s: 300     # slow to load, so it is kept longer
+
+  - id: whisper-large-v3
+    backend: faster-whisper
+    aliases: [whisper-1]     # the name OpenAI clients send by default
+    priority: 60             # recordings are short: when several models wait, they go first
+    min_residency_s: 0       # loads in seconds, so it gives the GPU back at once
+    linger_s: 3
+
+  - id: embeddings
+    backend: ollama
+    upstream: nomic-embed-text
+    gpu: false               # runs on the CPU: served beside the GPU model, never queued for the GPU
+    max_concurrent: 4

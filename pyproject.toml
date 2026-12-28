@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "inferry"
+description = "Router and GPU scheduler for local inference engines"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "Lord Smaug"}]
+keywords = ["llm", "inference", "gpu", "scheduler", "router", "openai", "llama.cpp", "local-ai"]
+requires-python = ">=3.12"
+dynamic = ["version"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = ["aiohttp>=3.14", "PyYAML>=6", "nvidia-ml-py>=12"]
+
+[project.urls]
+Homepage = "https://github.com/Lord-Smaug/Inferry"
+Changelog = "https://github.com/Lord-Smaug/Inferry/blob/HEAD/CHANGELOG.md"
+
+[project.optional-dependencies]
+dev = ["build>=1", "pytest>=8", "ruff>=0.14", "shellcheck-py>=0.10"]
+
+[project.scripts]
+inferry = "inferry.__main__:main"
+
+[tool.setuptools]
+packages = ["inferry", "inferry.web", "inferry.templates"]
+
+[tool.setuptools.dynamic]
+version = {attr = "inferry.__version__"}
+
+[tool.setuptools.package-data]
+"inferry.web" = ["*"]
+"inferry.templates" = ["*"]
+
+[tool.ruff]
+line-length = 130
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I", "UP"]
+ignore = ["E741", "B905"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

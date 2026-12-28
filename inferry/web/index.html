@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inferry</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <img src="/favicon.svg" alt="" width="32" height="32"><h1>Inferry</h1>
+  <span id="pill" class="pill" role="status"></span>
+  <span class="grow"></span>
+  <button id="connect" class="btn">Connect<span class="wideonly"> a client</span></button>
+  <button id="pause" class="btn"></button>
+  <button id="theme" class="btn icon" aria-label="Light or dark theme" title="Light or dark theme">◐</button>
+</header>
+<div id="banner" role="alert" hidden></div>
+<main>
+  <div class="cols">
+    <div class="stack">
+      <section id="now" class="card" aria-label="Now"></section>
+      <section class="card" aria-labelledby="qh">
+        <div class="head"><h2 id="qh">Queue</h2><span id="qsum" class="muted"></span></div>
+        <div id="queue"></div>
+      </section>
+    </div>
+    <aside class="stack" id="hw" aria-label="Server"></aside>
+  </div>
+  <section class="card">
+    <div class="head"><h2>GPU over the last hour</h2><span id="legend" class="legend"></span></div>
+    <div id="timeline"></div>
+  </section>
+  <section class="card">
+    <div class="head"><h2>Models</h2><span class="muted">requests and tokens, last 24 hours</span></div>
+    <div class="scroll"><table id="models"></table></div>
+  </section>
+  <div class="cols even">
+    <section class="card"><div class="head"><h2>Recent requests</h2></div><div class="scroll tall"><table id="recent"></table></div></section>
+    <section class="card"><div class="head"><h2>Events</h2></div><div class="scroll tall" id="events"></div></section>
+  </div>
+</main>
+<div id="tip" role="tooltip" hidden></div>
+<dialog id="login"><form method="dialog"><h2>Key</h2>
+  <p class="muted">Stored only in this browser.</p>
+  <input id="key" type="password" autocomplete="off" aria-label="Key"><button class="btn primary">Sign in</button></form></dialog>
+<dialog id="cdlg" aria-labelledby="ch"><form method="dialog">
+  <div class="head"><h2 id="ch">Connect a client</h2><span class="grow"></span><button class="btn small">Close</button></div>
+  <div class="tabs" id="ctools"></div>
+  <fieldset id="cmodels"><legend class="muted">Models</legend></fieldset>
+  <label id="cdefault">Default model <select id="cstart"></select></label>
+  <p id="cfile"></p>
+  <pre id="ctext" tabindex="0" aria-label="Settings"></pre>
+  <p id="cnote" class="muted"></p>
+  <div class="tabs"><button type="button" id="ccopy" class="btn primary">Copy</button><button type="button" id="csave" class="btn">Download</button></div>
+</form></dialog>
+<script src="/app.js"></script>
+</body>
+</html>

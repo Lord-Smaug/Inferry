@@ -1,0 +1,24 @@
+# The smallest useful config: two models in one llama-server that Inferry starts by itself. Their files are named in
+# llama-models.ini, beside this file. All other options: examples/config.full.yaml in the repository.
+# Check this file with: inferry --check. Paths count from the folder of this file.
+
+server:
+  host: 127.0.0.1            # this machine only; 0.0.0.0 opens Inferry to the network: then set a key
+  port: 9000
+  # api_keys: {any: INFERRY_API_KEY}   # the key itself goes into keys.env
+
+default_model: small         # answers when the client names no model
+
+backends:
+  llamacpp:
+    type: llamacpp
+    url: http://127.0.0.1:8090
+    service:                 # without a loaded model this process holds no VRAM
+      type: process
+      command: [llama-server, --models-preset, llama-models.ini, --no-models-autoload,
+                --host, 127.0.0.1, --port, "8090"]
+      log: var/llama-server.log
+
+models:                      # an id here is a section name in llama-models.ini
+  - {id: small, backend: llamacpp}
+  - {id: large, backend: llamacpp}
